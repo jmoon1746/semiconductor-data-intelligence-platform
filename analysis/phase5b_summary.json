@@ -1,0 +1,155 @@
+{
+  "disclaimer": "Synthetic 시나리오 — 실제 FAB 성과 아님. Route·공정 이력·센서·수율 손실은 설계된 가정이며, 실제 WM-811K Yield는 변경하지 않았다.",
+  "route_dataset_id": 1,
+  "sensor_dataset_id": 3,
+  "scored_hours": 34850,
+  "windows": [
+    {
+      "equipment_code": "CMP-03",
+      "sensor": "spindle_torque",
+      "kind": "variance_increase",
+      "start": "2025-01-24T12:00:00+00:00",
+      "end": "2025-01-24T20:00:00+00:00",
+      "flagged_hours": 5,
+      "peak": 3.97
+    },
+    {
+      "equipment_code": "DEPO-01",
+      "sensor": "chamber_temperature",
+      "kind": "mean_shift",
+      "start": "2025-01-18T00:00:00+00:00",
+      "end": "2025-01-18T07:00:00+00:00",
+      "flagged_hours": 7,
+      "peak": 10.33
+    },
+    {
+      "equipment_code": "ETCH-02",
+      "sensor": "chamber_pressure",
+      "kind": "mean_shift",
+      "start": "2025-01-10T10:00:00+00:00",
+      "end": "2025-01-11T04:00:00+00:00",
+      "flagged_hours": 18,
+      "peak": 8.54
+    }
+  ],
+  "detection_eval": [
+    {
+      "scenario_id": "V2_S1_ETCH02_pressure_drift",
+      "anomaly_type": "gradual_drift",
+      "detected": true,
+      "detected_kinds": [
+        "mean_shift"
+      ],
+      "delay_hours": 4.0,
+      "windows": 1,
+      "confirmed_delay_hours": 7.0
+    },
+    {
+      "scenario_id": "V2_S2_DEPO01_temperature_step",
+      "anomaly_type": "step_shift",
+      "detected": true,
+      "detected_kinds": [
+        "mean_shift"
+      ],
+      "delay_hours": 0.0,
+      "windows": 1,
+      "confirmed_delay_hours": 3.0
+    },
+    {
+      "scenario_id": "V2_S3_CMP03_torque_variance",
+      "anomaly_type": "variance_increase",
+      "detected": true,
+      "detected_kinds": [
+        "variance_increase"
+      ],
+      "delay_hours": 0.0,
+      "windows": 1,
+      "confirmed_delay_hours": 4.0
+    }
+  ],
+  "detection_false_positive_windows": 0,
+  "candidate_scores": {
+    "real_baseline": {
+      "flagged": 67,
+      "true_positive": 1,
+      "false_positive": 66,
+      "truth_cells": 8,
+      "recall": 0.125,
+      "precision": 0.015
+    },
+    "real_baseline_high_conf": 1,
+    "anomaly_all": {
+      "flagged": 72,
+      "true_positive": 7,
+      "false_positive": 65,
+      "truth_cells": 8,
+      "recall": 0.875,
+      "precision": 0.097
+    },
+    "anomaly_high_conf": {
+      "flagged": 4,
+      "true_positive": 4,
+      "false_positive": 0,
+      "truth_cells": 8,
+      "recall": 0.5,
+      "precision": 1.0
+    }
+  },
+  "mitigation_scenarios": [
+    {
+      "scenario_id": "Y1_mit2_d0",
+      "status": "exists"
+    },
+    {
+      "scenario_id": "Y1_mit2_d4",
+      "status": "exists"
+    },
+    {
+      "scenario_id": "Y1_mit2_d12",
+      "status": "exists"
+    },
+    {
+      "scenario_id": "Y1_mit2_d24",
+      "status": "exists"
+    }
+  ],
+  "superseded_scenarios": {
+    "ids": [
+      "Y1_mit_d0",
+      "Y1_mit_d12",
+      "Y1_mit_d24",
+      "Y1_mit_d4"
+    ],
+    "reason": "isolation at window start + 3h on a ROWS-168 baseline used information not yet available (review C R1-F1/F3)"
+  },
+  "confirmed_alerts": [
+    {
+      "equipment_code": "CMP-03",
+      "sensor": "spindle_torque",
+      "window_start": "2025-01-24T12:00:00+00:00",
+      "confirmed_at": "2025-01-24T16:00:00+00:00"
+    },
+    {
+      "equipment_code": "DEPO-01",
+      "sensor": "chamber_temperature",
+      "window_start": "2025-01-18T00:00:00+00:00",
+      "confirmed_at": "2025-01-18T03:00:00+00:00"
+    },
+    {
+      "equipment_code": "ETCH-02",
+      "sensor": "chamber_pressure",
+      "window_start": "2025-01-10T10:00:00+00:00",
+      "confirmed_at": "2025-01-10T13:00:00+00:00"
+    }
+  ],
+  "outputs": {
+    "route_flow": "analysis/phase5b_route_flow.csv",
+    "detection": "analysis/phase5b_sensor_v2_detection.csv",
+    "scenarios": "analysis/phase5b_scenario_comparison.csv",
+    "causes": "analysis/phase5b_cause_breakdown.csv",
+    "real_cells": "analysis/phase5b_real_step_tool_day.csv",
+    "candidates": "analysis/phase5b_candidate_causes.csv",
+    "real_flags": "analysis/phase5b_real_flags_negative_control.csv",
+    "mitigation": "analysis/phase5b_mitigation_isolations.csv"
+  }
+}

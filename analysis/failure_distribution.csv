@@ -1,0 +1,11 @@
+failure_pattern,count,pct_of_total,pct_of_labeled
+none,147431,18.1687,85.2449
+Edge-Ring,9680,1.1929,5.597
+Edge-Loc,5189,0.6395,3.0003
+Center,4294,0.5292,2.4828
+Loc,3593,0.4428,2.0775
+Scratch,1193,0.147,0.6898
+Random,866,0.1067,0.5007
+Donut,555,0.0684,0.3209
+Near-full,149,0.0184,0.0862
+UNLABELED,638507,78.6865,

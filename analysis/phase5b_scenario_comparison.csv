@@ -1,0 +1,9 @@
+scenario_id,kind,parent,loss_scale,isolations,yield_all_pct,yield_jan_pct,lost_good_dies,affected_lots,delta_all_pp,delta_jan_pp,loss_avoided_pct_of_anomaly
+Y1_anomaly,anomaly,,1.0,[],93.1381,94.5474,2071420,524,-0.1387,-0.4881,
+Y1_baseline,baseline,,1.0,[],93.2768,95.0355,0,0,0.0,0.0,
+Y1_mit2_d0,mitigation,Y1_anomaly,1.0,"[{""equipment_code"": ""CMP-03"", ""isolate_from"": ""2025-01-24T16:00:00+00:00""}, {""equipment_code"": ""DEPO-01"", ""isolate_from"": ""2025-01-18T03:00:00+00:00""}, {""equipment_code"": ""ETCH-02"", ""isolate_from"": ""2025-01-10T13:00:00+00:00""}]",93.2705,95.0133,94170,48,-0.0063,-0.0222,95.45
+Y1_mit2_d12,mitigation,Y1_anomaly,1.0,"[{""equipment_code"": ""CMP-03"", ""isolate_from"": ""2025-01-25T04:00:00+00:00""}, {""equipment_code"": ""DEPO-01"", ""isolate_from"": ""2025-01-18T15:00:00+00:00""}, {""equipment_code"": ""ETCH-02"", ""isolate_from"": ""2025-01-11T01:00:00+00:00""}]",93.2391,94.9027,563616,170,-0.0377,-0.1328,72.79
+Y1_mit2_d24,mitigation,Y1_anomaly,1.0,"[{""equipment_code"": ""CMP-03"", ""isolate_from"": ""2025-01-25T16:00:00+00:00""}, {""equipment_code"": ""DEPO-01"", ""isolate_from"": ""2025-01-19T03:00:00+00:00""}, {""equipment_code"": ""ETCH-02"", ""isolate_from"": ""2025-01-11T13:00:00+00:00""}]",93.2034,94.777,1096939,295,-0.0734,-0.2585,47.04
+Y1_mit2_d4,mitigation,Y1_anomaly,1.0,"[{""equipment_code"": ""CMP-03"", ""isolate_from"": ""2025-01-24T20:00:00+00:00""}, {""equipment_code"": ""DEPO-01"", ""isolate_from"": ""2025-01-18T07:00:00+00:00""}, {""equipment_code"": ""ETCH-02"", ""isolate_from"": ""2025-01-10T17:00:00+00:00""}]",93.2616,94.982,226949,88,-0.0152,-0.0535,89.04
+Y1_sens_x0.5,sensitivity,Y1_anomaly,0.5,[],93.2076,94.7919,1033649,524,-0.0692,-0.2436,
+Y1_sens_x2,sensitivity,Y1_anomaly,2.0,[],92.9992,94.0583,4146930,524,-0.2776,-0.9772,

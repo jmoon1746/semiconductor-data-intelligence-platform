@@ -1,0 +1,2 @@
+total_wafers,unique_lots,labeled_wafers,unlabeled_wafers,die_size_min,die_size_max,die_size_median,wafer_index_min,wafer_index_max,wafers_per_lot_mean,wafers_per_lot_median,source_file,source_file_size_bytes,profiled_at_utc
+811457,46293,172950,638507,3,48099,953.0,1,25,17.53,24.0,data/raw/MIR-WM811K/Python/WM811K.pkl,2022961642,2026-08-17T07:38:38.343888+00:00

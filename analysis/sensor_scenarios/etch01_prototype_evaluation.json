@@ -1,0 +1,15 @@
+{
+  "scenario_id": "etch01_proto_0001",
+  "expected_samples": {
+    "ramp": 1152,
+    "hold": 1152,
+    "recovery": 576,
+    "total": 2880
+  },
+  "observed_samples": {
+    "ramp": 1152,
+    "hold": 1152,
+    "recovery": 576,
+    "total": 2880
+  }
+}
