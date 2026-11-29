@@ -1,0 +1,76 @@
+<!--
+  Phase 4 Cross-store 조회(architecture.md §8, 방식 1): PostgreSQL Metadata를 ClickHouse Dictionary로 캐시한다.
+  - 자격증명은 이 파일에 쓰지 않는다. 컨테이너 환경변수(docker-compose.yml이 .env의 기존 값을 전달)에서 읽는다(from_env).
+  - 서버 설정 XML Dictionary라서 SQL에서는 데이터베이스 없이 이름으로 부른다: dictGet('lot_dict', 'equipment_id', lot_code)
+  - LIFETIME 300~600초: Metadata는 거의 바뀌지 않으므로 5~10분마다 다시 읽는다.
+-->
+<clickhouse>
+    <dictionary>
+        <name>lot_dict</name>
+        <source>
+            <postgresql>
+                <host>postgres</host>
+                <port>5432</port>
+                <user from_env="POSTGRES_USER"/>
+                <password from_env="POSTGRES_PASSWORD"/>
+                <db from_env="POSTGRES_DB"/>
+                <table>lot</table>
+            </postgresql>
+        </source>
+        <lifetime><min>300</min><max>600</max></lifetime>
+        <layout><complex_key_hashed/></layout>
+        <structure>
+            <key>
+                <attribute><name>lot_code</name><type>String</type></attribute>
+            </key>
+            <attribute><name>lot_id</name><type>UInt64</type><null_value>0</null_value></attribute>
+            <attribute><name>product_id</name><type>UInt64</type><null_value>0</null_value></attribute>
+            <attribute><name>recipe_id</name><type>UInt64</type><null_value>0</null_value></attribute>
+            <attribute><name>equipment_id</name><type>UInt64</type><null_value>0</null_value></attribute>
+            <attribute><name>start_time</name><type>DateTime('UTC')</type><null_value>1970-01-01 00:00:00</null_value></attribute>
+        </structure>
+    </dictionary>
+
+    <dictionary>
+        <name>equipment_dict</name>
+        <source>
+            <postgresql>
+                <host>postgres</host>
+                <port>5432</port>
+                <user from_env="POSTGRES_USER"/>
+                <password from_env="POSTGRES_PASSWORD"/>
+                <db from_env="POSTGRES_DB"/>
+                <table>equipment</table>
+            </postgresql>
+        </source>
+        <lifetime><min>300</min><max>600</max></lifetime>
+        <layout><hashed/></layout>
+        <structure>
+            <id><name>equipment_id</name></id>
+            <attribute><name>equipment_code</name><type>String</type><null_value></null_value></attribute>
+            <attribute><name>equipment_type</name><type>String</type><null_value></null_value></attribute>
+        </structure>
+    </dictionary>
+
+    <dictionary>
+        <name>product_dict</name>
+        <source>
+            <postgresql>
+                <host>postgres</host>
+                <port>5432</port>
+                <user from_env="POSTGRES_USER"/>
+                <password from_env="POSTGRES_PASSWORD"/>
+                <db from_env="POSTGRES_DB"/>
+                <table>product</table>
+            </postgresql>
+        </source>
+        <lifetime><min>300</min><max>600</max></lifetime>
+        <layout><hashed/></layout>
+        <structure>
+            <id><name>product_id</name></id>
+            <attribute><name>product_code</name><type>String</type><null_value></null_value></attribute>
+            <attribute><name>name</name><type>String</type><null_value></null_value></attribute>
+            <attribute><name>category</name><type>String</type><null_value></null_value></attribute>
+        </structure>
+    </dictionary>
+</clickhouse>
