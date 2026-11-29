@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Env / secrets
+.env
+*.env.local
+
+# OS
+.DS_Store
+
+# Data Management Policy (docs/CLAUDE.md 참고): raw/processed는 Git 미추적, sample/analysis는 추적
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.parquet
+*.pkl
+
+# Cache / Log
+*.log
+.cache/
+
+# Docker (Named Volume은 Docker가 관리하는 외부 경로라 여기 해당 없음 — 혹시 로컬 bind mount를 쓰게 되면 대비)
+docker/**/data/
+
+# Editor
+.vscode/
+.idea/
