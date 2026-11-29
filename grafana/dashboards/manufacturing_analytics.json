@@ -1,0 +1,412 @@
+{
+  "uid": "dip-manufacturing",
+  "title": "Manufacturing Analytics — Yield · Defect · Sensor · AI Candidates",
+  "tags": [
+    "data-intelligence-platform",
+    "phase4",
+    "phase5"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "time": {
+    "from": "2025-01-01T00:00:00.000Z",
+    "to": "2025-07-15T00:00:00.000Z"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "equipment",
+        "label": "Equipment",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "dip-clickhouse"
+        },
+        "query": "SELECT DISTINCT dictGet('equipment_dict', 'equipment_code', equipment_id) FROM sensor_hourly_stats ORDER BY 1",
+        "definition": "SELECT DISTINCT dictGet('equipment_dict', 'equipment_code', equipment_id) FROM sensor_hourly_stats ORDER BY 1",
+        "current": {
+          "text": "ETCH-02",
+          "value": "ETCH-02"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "sensor",
+        "label": "Sensor",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "dip-clickhouse"
+        },
+        "query": "SELECT DISTINCT sensor_name FROM sensor_hourly_stats WHERE dictGet('equipment_dict', 'equipment_code', equipment_id) = '${equipment}' ORDER BY 1",
+        "definition": "sensor names for $equipment",
+        "current": {
+          "text": "chamber_pressure",
+          "value": "chamber_pressure"
+        },
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Die Yield (전체 기간, Die 가중)",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "dip-clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "dip-clickhouse"
+          },
+          "rawSql": "SELECT sum(pass_dies) / sum(pass_dies + fail_dies) AS yield FROM yield_daily WHERE $__timeFilter(toDateTime(date))",
+          "format": 1,
+          "queryType": "sql",
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "웨이퍼 수",
+      "type": "stat",
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "dip-clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "dip-clickhouse"
+          },
+          "rawSql": "SELECT sum(wafers) AS wafers FROM yield_daily WHERE $__timeFilter(toDateTime(date))",
+          "format": 1,
+          "queryType": "sql",
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "최신 AI Insight 생성 시각",
+      "type": "stat",
+      "gridPos": {
+        "x": 9,
+        "y": 0,
+        "w": 5,
+        "h": 4
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "dip-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "dip-postgres"
+          },
+          "rawSql": "SELECT max(generated_at) AS generated_at FROM ai_insight",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Yield Trend — 장비 Type별 일별 (Synthetic Lot 날짜)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "dip-clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "dip-clickhouse"
+          },
+          "rawSql": "SELECT toDateTime(date) AS time, dictGet('equipment_dict', 'equipment_type', equipment_id) AS equipment_type, sum(pass_dies) / sum(pass_dies + fail_dies) AS yield FROM yield_daily WHERE $__timeFilter(toDateTime(date)) GROUP BY time, equipment_type ORDER BY time",
+          "format": 1,
+          "queryType": "sql",
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "prepareTimeSeries",
+          "options": {
+            "format": "multi"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Defect Pareto — 잃은 Fail Die 기준 ('none'·무라벨 제외)",
+      "type": "barchart",
+      "gridPos": {
+        "x": 14,
+        "y": 0,
+        "w": 10,
+        "h": 13
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "dip-clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "dip-clickhouse"
+          },
+          "rawSql": "SELECT failure_pattern, sum(fail_dies) AS fail_dies, sum(wafers) AS wafers FROM defect_pareto_daily WHERE $__timeFilter(toDateTime(date)) AND failure_pattern NOT IN ('none', '(unlabeled)') GROUP BY failure_pattern ORDER BY fail_dies DESC",
+          "format": 1,
+          "queryType": "sql",
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Top Defect Pattern Trend — 주별 웨이퍼 수",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "dip-clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "dip-clickhouse"
+          },
+          "rawSql": "SELECT toDateTime(toStartOfWeek(date)) AS time, failure_pattern, sum(wafers) AS wafers FROM defect_pareto_daily WHERE $__timeFilter(toDateTime(date)) AND failure_pattern NOT IN ('none', '(unlabeled)') GROUP BY time, failure_pattern ORDER BY time",
+          "format": 1,
+          "queryType": "sql",
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "prepareTimeSeries",
+          "options": {
+            "format": "multi"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Equipment Trend — 장비별 Yield",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "dip-clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "dip-clickhouse"
+          },
+          "rawSql": "SELECT dictGet('equipment_dict', 'equipment_code', equipment_id) AS equipment, dictGet('equipment_dict', 'equipment_type', equipment_id) AS equipment_type, sum(wafers) AS wafers, sum(pass_dies) / sum(pass_dies + fail_dies) AS yield FROM yield_daily WHERE $__timeFilter(toDateTime(date)) GROUP BY equipment, equipment_type ORDER BY yield",
+          "format": 1,
+          "queryType": "sql",
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Sensor Trend — ${equipment} / ${sensor} (Processing, 시간 평균 ± 1σ)",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "dip-clickhouse"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "dip-clickhouse"
+          },
+          "rawSql": "SELECT hour AS time, sum(sum_value) / sum(n) AS mean, mean - sqrt(greatest(sum(sum_sq_value) / sum(n) - mean * mean, 0)) AS lower_1sigma, mean + sqrt(greatest(sum(sum_sq_value) / sum(n) - mean * mean, 0)) AS upper_1sigma FROM sensor_hourly_stats WHERE $__timeFilter(hour) AND dictGet('equipment_dict', 'equipment_code', equipment_id) = '${equipment}' AND sensor_name = '${sensor}' AND process_state = 'processing' GROUP BY time ORDER BY time",
+          "format": 1,
+          "queryType": "sql",
+          "editorType": "sql"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "timeFrom": null
+    },
+    {
+      "id": 9,
+      "title": "⚠ AI candidate — verification required",
+      "type": "text",
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "모든 AI Candidate는 **검증이 필요한 후보**입니다. 원인 확정이 아닙니다. `verification_needed`는 항상 true이며 이 배지는 끌 수 없습니다(ai-insight.md §6·§7)."
+      }
+    },
+    {
+      "id": 10,
+      "title": "Candidate Causes — Requires Verification",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "dip-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "dip-postgres"
+          },
+          "rawSql": "SELECT i.generated_at, i.scope, i.insufficient_data, c.value->>'rank' AS rank, c.value->>'candidate_cause' AS candidate_cause, c.value->>'confidence' AS confidence, c.value->>'suggested_check' AS suggested_check, i.model_id, i.prompt_version, i.outcome FROM ai_insight i LEFT JOIN LATERAL jsonb_array_elements(i.candidates) c ON true WHERE i.insight_id = (SELECT max(insight_id) FROM ai_insight) ORDER BY (c.value->>'rank')::int",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "AI Summary (최신 레코드)",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "dip-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "dip-postgres"
+          },
+          "rawSql": "SELECT generated_at, scope, summary_text, insufficient_data, model_id FROM ai_insight ORDER BY generated_at DESC LIMIT 5",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ]
+}
