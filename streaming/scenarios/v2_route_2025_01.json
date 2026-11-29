@@ -1,0 +1,39 @@
+{
+  "scenario_set": "v2_route_2025_01",
+  "description": "센서 v2(Route 단계 기반, ADR-014) 2025-01 주입 이상 징후(정답). v1 phase3_2025_01과 같은 장비·센서·시각 — v1/v2 비교용. Failure Pattern·Yield는 입력이 아니다(ADR-010). 시각은 UTC. Synthetic.",
+  "scenarios": [
+    {
+      "scenario_id": "V2_S1_ETCH02_pressure_drift",
+      "equipment_code": "ETCH-02",
+      "sensor_name": "chamber_pressure",
+      "anomaly_type": "gradual_drift",
+      "start_time": "2025-01-10T06:00:00Z",
+      "ramp_hours": 24,
+      "hold_hours": 48,
+      "recovery_hours": 12,
+      "magnitude_rel": 0.20
+    },
+    {
+      "scenario_id": "V2_S2_DEPO01_temperature_step",
+      "equipment_code": "DEPO-01",
+      "sensor_name": "chamber_temperature",
+      "anomaly_type": "step_shift",
+      "start_time": "2025-01-18T00:00:00Z",
+      "ramp_hours": 0.5,
+      "hold_hours": 36,
+      "recovery_hours": 0.5,
+      "magnitude_rel": 0.03
+    },
+    {
+      "scenario_id": "V2_S3_CMP03_torque_variance",
+      "equipment_code": "CMP-03",
+      "sensor_name": "spindle_torque",
+      "anomaly_type": "variance_increase",
+      "start_time": "2025-01-24T12:00:00Z",
+      "ramp_hours": 0,
+      "hold_hours": 30,
+      "recovery_hours": 0,
+      "magnitude_rel": 4.0
+    }
+  ]
+}
