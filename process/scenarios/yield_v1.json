@@ -1,0 +1,21 @@
+{
+  "yield_set": "synthetic_yield.v1",
+  "description": "ADR-015 1차 Lot 단위 Synthetic 수율 손실 시나리오. 원인은 센서 v2 주입 시나리오(streaming/scenarios/v2_route_2025_01.json)와 같은 정의를 쓴다. 손실률은 설계 가정이며 실제 FAB 근거가 없다.",
+  "seed": 20250115,
+  "route_dataset_code": "lot_step_history.R-SYN-6",
+  "sensor_dataset_code": "sensor_events.v2",
+  "sensor_scenarios": "streaming/scenarios/v2_route_2025_01.json",
+  "effect_model": "lot_uniform",
+  "jitter_rel": 0.2,
+  "causes": [
+    {"cause_id": "V2_S1_ETCH02_pressure_drift", "step_code": "ETCH", "max_loss_rate": 0.12},
+    {"cause_id": "V2_S2_DEPO01_temperature_step", "step_code": "DEPO", "max_loss_rate": 0.08},
+    {"cause_id": "V2_S3_CMP03_torque_variance", "step_code": "CMP", "max_loss_rate": 0.05}
+  ],
+  "scenarios": [
+    {"scenario_id": "Y1_baseline", "kind": "baseline", "causes": []},
+    {"scenario_id": "Y1_anomaly", "kind": "anomaly", "causes": ["*"], "loss_scale": 1.0},
+    {"scenario_id": "Y1_sens_x0.5", "kind": "sensitivity", "parent": "Y1_anomaly", "causes": ["*"], "loss_scale": 0.5},
+    {"scenario_id": "Y1_sens_x2", "kind": "sensitivity", "parent": "Y1_anomaly", "causes": ["*"], "loss_scale": 2.0}
+  ]
+}
