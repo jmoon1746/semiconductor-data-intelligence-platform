@@ -1,0 +1,141 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: dip-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # Host의 5432는 기존 Homebrew PostgreSQL이 이미 사용 중이므로 Host 쪽만 다른 Port로 매핑한다.
+      # Container 내부 Port(5432)는 기본값 유지.
+      - "${POSTGRES_HOST_PORT:-15432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - dip-network
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    container_name: dip-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      # Phase 4: PostgreSQL Dictionary(clickhouse/dictionaries/*.xml)가 from_env로 읽는다 — 새 Secret 아님(.env 기존 값).
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      # Host에 기존 사용 중인 프로세스가 없어 기본 Port(HTTP 8123, Native 9000)를 그대로 매핑.
+      - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
+      - "${CLICKHOUSE_NATIVE_PORT:-9000}:9000"
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+      # 서버 기본 dictionaries_config 패턴(*_dictionary.*ml, 설정 디렉터리 기준)에 맞춰 파일 하나만 마운트한다.
+      - ./clickhouse/dictionaries/pg_metadata_dictionary.xml:/etc/clickhouse-server/pg_metadata_dictionary.xml:ro
+    healthcheck:
+      # /ping은 ClickHouse가 실제로 HTTP 요청을 받을 수 있는지 확인하는 Endpoint (Process 생존 여부만 보는 것이 아님)
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    networks:
+      - dip-network
+
+  kafka:
+    # Phase 3 (ADR-001, ADR-011, ADR-013). KRaft 단일 노드 — ZooKeeper 없음. 로컬 개발용(복제 1).
+    image: apache/kafka:3.8.0
+    container_name: dip-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      # 내부(컨테이너 간): kafka:9092 / Host의 Python 클라이언트용(향후): localhost:29092
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topic은 scripts/kafka_topics.sh로 명시적으로 만든다 — 오타로 Topic이 자동 생성되는 것을 막는다.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    ports:
+      - "127.0.0.1:29092:29092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    networks:
+      - dip-network
+
+  grafana:
+    # Phase 4 (architecture.md §9). 순수 시각화 계층 — 저장된 Analytics·ai_insight만 읽고 LLM을 호출하지 않는다(ADR-006).
+    image: grafana/grafana:11.2.0
+    container_name: dip-grafana
+    restart: unless-stopped
+    depends_on:
+      - clickhouse
+      - postgres
+    environment:
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource 4.4.0
+      # 로컬 전용(127.0.0.1 바인딩): 익명 사용자는 보기만 가능. 관리자 비밀번호는 Grafana 기본값 — 로컬 개발 외 사용 금지.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Data Source provisioning이 $VAR로 읽는다 — 새 Secret 아님(.env 기존 값).
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks:
+      - dip-network
+
+volumes:
+  postgres_data:
+  clickhouse_data:
+  kafka_data:
+  grafana_data:
+
+networks:
+  dip-network:
+    name: data-intelligence-platform

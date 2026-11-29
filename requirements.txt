@@ -1,0 +1,10 @@
+# 2026-11-12 로컬 개발 환경(Python 3.9.6)에서 실제로 검증한 버전이다.
+# 설치: pip install -r requirements.txt  (패키지 설치는 CLAUDE.md의 승인 대상)
+pandas==2.3.3               # ingestion (WM-811K 적재·프로파일링)
+numpy==2.0.2                # ingestion
+clickhouse-connect==0.15.1  # ClickHouse 접근 (analytics, process, ingestion)
+psycopg2-binary==2.9.12     # PostgreSQL 접근 (process, streaming, insight)
+requests==2.32.5            # grafana/build_dashboard.py --verify
+
+# 선택(설치돼 있지 않음, 실행한 적 없음):
+# anthropic                 # insight/providers.py의 ClaudeProvider — 유료 API, 별도 승인 필요
